@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quiniela Fin de semana #254 Partidos Jornada 1 Liga MX</title>
+  <title>QUIFUTMX</title>
   <style>
     :root {
       --verde: #2f7d32;
@@ -309,15 +309,12 @@
       gap: 8px;
     }
 
-    .btn-excel {
-      background: #1d6f42;
-      color: #fff;
-      border: none;
-      padding: 11px;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      border-radius: 3px;
+    .estado-db {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--verde-oscuro);
+      min-height: 16px;
     }
 
     .links-wa {
@@ -443,9 +440,8 @@
         </span>
         <span>Enviar por WhatsApp</span>
       </button>
+      <div class="estado-db" id="estadoDb"></div>
       <div class="links-wa" id="linksWa"></div>
-
-      <button class="btn-excel" type="button" onclick="exportarExcel()">Descargar Excel (.csv)</button>
 
       <div class="carrito" id="listaQuinielas" style="display:none;"></div>
     </div>
@@ -457,6 +453,7 @@
     const WHATSAPP_NUMEROS = ["525543506123", "525635597306"];
     const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597992372273&sk=directory_links";
     const ESCUDOS_DIR = "img/escudos/";
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbw7zfKp5PzO2EXHgHUcjZ__e0kmxhL9bLEnV0RO1Jm_TvsJka8oLdcraU2WMVA56oc/exec";
 
     const PROMOCIONES = [
       { cantidad: 18, precio: 200 },
@@ -732,6 +729,35 @@
       actualizarTotal();
     }
 
+    async function guardarEnBaseDeDatos() {
+      const estado = document.getElementById("estadoDb");
+      if (!GOOGLE_SHEET_URL || GOOGLE_SHEET_URL.includes("PEGA_AQUI")) {
+        estado.textContent = "Configura GOOGLE_SHEET_URL para guardar en tiempo real.";
+        return;
+      }
+
+      estado.textContent = "Guardando en base de datos...";
+      const calc = obtenerCalculoFinal();
+      const payload = {
+        quinielas: quinielasGuardadas,
+        promo: promocionAceptada && quinielasGuardadas.length >= 3 ? calc.detalle : "NO",
+        total: calc.total.toFixed(2)
+      };
+
+      try {
+        await fetch(GOOGLE_SHEET_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        estado.textContent = "Guardado en Google Sheets en tiempo real.";
+      } catch (err) {
+        console.error("Error al guardar en Google Sheets:", err);
+        estado.textContent = "No se pudo guardar en Google Sheets.";
+      }
+    }
+
     function enviarWhatsApp() {
       if (quinielasGuardadas.length === 0) {
         const nombre = document.getElementById("nombreParticipante").value.trim();
@@ -743,6 +769,8 @@
           return;
         }
       }
+
+      guardarEnBaseDeDatos();
 
       const calc = obtenerCalculoFinal();
       let texto = `*QUIFUTMX - JORNADA 1 LIGA MX*\n\n`;
@@ -770,47 +798,6 @@
       WHATSAPP_NUMEROS.forEach(num => {
         window.open(`https://wa.me/${num}?text=${mensajeCodificado}`, "_blank", "noopener,noreferrer");
       });
-    }
-
-    function exportarExcel() {
-      if (quinielasGuardadas.length === 0) {
-        alert("No hay quinielas guardadas para exportar.");
-        return;
-      }
-
-      const encabezados = [
-        "#",
-        "Participante",
-        ...PARTIDOS.map((p, i) => `P${i + 1} ${p.local} vs ${p.visita}`),
-        `Emergente ${PARTIDO_EMERGENTE.local} vs ${PARTIDO_EMERGENTE.visita}`,
-        "Triples"
-      ];
-
-      const filas = quinielasGuardadas.map((q, i) => [
-        i + 1,
-        `"${q.nombre.replace(/"/g, '""')}"`,
-        ...q.picks.map(p => `"${p.join("/")}"`),
-        `"${q.emergente}"`,
-        q.triples
-      ]);
-
-      const calc = obtenerCalculoFinal();
-      filas.push([]);
-      filas.push(["TOTAL QUINIELAS", quinielasGuardadas.length]);
-      filas.push(["PROMO APLICADA", promocionAceptada && quinielasGuardadas.length >= 3 ? calc.detalle : "NO"]);
-      filas.push(["TOTAL A PAGAR", `$${calc.total.toFixed(2)}`]);
-
-      const csvContenido = "\uFEFF" + [encabezados.join(","), ...filas.map(f => f.join(","))].join("\n");
-      const blob = new Blob([csvContenido], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "quinielas_quifutmx.csv";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
     }
 
     document.getElementById("enlaceFacebook").href = FACEBOOK_URL;
