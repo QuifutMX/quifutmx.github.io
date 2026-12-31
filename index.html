@@ -122,7 +122,7 @@
       position: relative;
       z-index: 1;
       display: grid;
-      grid-template-columns: 40px 1fr 40px 1fr 40px;
+      grid-template-columns: 40px minmax(0, 1fr) 40px minmax(0, 1fr) 40px;
       align-items: center;
       gap: 6px;
       padding: 6px 0;
@@ -132,8 +132,8 @@
       color: var(--texto);
     }
 
-    .equipo-local { display: flex; align-items: center; gap: 6px; justify-content: flex-start; }
-    .equipo-visita { display: flex; align-items: center; gap: 6px; justify-content: flex-end; text-align: right; }
+    .equipo-local { display: flex; align-items: center; gap: 6px; justify-content: flex-start; min-width: 0; }
+    .equipo-visita { display: flex; align-items: center; gap: 6px; justify-content: flex-end; text-align: right; min-width: 0; }
 
     .escudo {
       width: 22px; height: 22px; border-radius: 50%;
@@ -157,9 +157,11 @@
       height: 30px;
       border: 1px solid #9aa59e;
       background: rgba(255,255,255,.75);
+      color: var(--texto);
       font-weight: 800;
       cursor: pointer;
       border-radius: 4px;
+      padding: 0;
     }
 
     .pick.activo {
@@ -356,10 +358,54 @@
     .carrito-item:last-child { border-bottom: none; }
 
     @media (max-width: 560px) {
-      .header { padding: 14px 92px; min-height: 70px; }
+      body { padding: 0; }
+      .header { padding: 12px 78px; min-height: 68px; }
       .header h1 { font-size: 20px; }
-      .header p { font-size: 12px; }
-      .logo-header { width: 76px; height: 46px; }
+      .header p { font-size: 11px; }
+      .logo-header { width: 64px; height: 42px; }
+      .logo-header.izq { left: 8px; }
+      .logo-header.der { right: 8px; }
+
+      .tabla-wrap { padding: 8px 6px; }
+
+      .fila {
+        grid-template-columns: 32px minmax(0, 1fr) 32px minmax(0, 1fr) 32px;
+        gap: 4px;
+        font-size: 11px;
+      }
+
+      .equipo-local,
+      .equipo-visita {
+        gap: 4px;
+      }
+
+      .equipo-local span,
+      .equipo-visita span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .escudo,
+      .escudo-img {
+        width: 20px;
+        height: 20px;
+      }
+
+      .pick {
+        height: 28px;
+        font-size: 12px;
+      }
+
+      .franja-info {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 4px;
+        font-size: 13px;
+        padding: 10px 12px;
+      }
+
       .watermark-img { width: 88%; height: 72%; }
     }
   </style>
