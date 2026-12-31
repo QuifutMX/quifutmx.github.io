@@ -273,6 +273,31 @@
       border-radius: 4px;
     }
 
+    .modo-wrap {
+      margin: 0 16px 8px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-sencilla {
+      width: 100%;
+      border: 2px solid var(--verde);
+      background: #fff;
+      color: var(--verde-oscuro);
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-sencilla.activo {
+      background: var(--verde);
+      color: #fff;
+      border-color: var(--verde-oscuro);
+    }
+
     .total-box {
       text-align: center;
       font-size: 22px;
@@ -497,7 +522,13 @@
       <span>QUIFUTMX</span>
     </a>
 
-    <div class="promos-info">PROMOCIONES: 3×$60 &nbsp;|&nbsp; 7×$100 &nbsp;|&nbsp; 12×$150 &nbsp;|&nbsp; 18×$200</div>
+    <div class="promos-info">PROMOCIONES (Un triple gratis por quiniela en cualquier promoción) : 3×$60 &nbsp;|&nbsp; 7×$100 &nbsp;|&nbsp; 12×$150 &nbsp;|&nbsp; 18×$200</div>
+    <div class="modo-wrap">
+      <button id="btnSencilla" class="btn-sencilla" type="button" onclick="toggleModoSencilla()">
+        Quiniela Sencilla (sin triple): DESACTIVADA
+      </button>
+    </div>
+
     <div class="total-box">TOTAL: $<span id="totalMonto">0.00</span></div>
     <div class="subtotal-actual" id="subtotalActual">Quinielas guardadas: 0</div>
 
@@ -568,6 +599,21 @@
     let seleccionEmergente = null;
     let quinielasGuardadas = [];
     let promocionAceptada = false;
+    let modoSencilla = false;
+
+    function toggleModoSencilla() {
+      modoSencilla = !modoSencilla;
+      const btn = document.getElementById("btnSencilla");
+      btn.classList.toggle("activo", modoSencilla);
+      btn.textContent = modoSencilla
+        ? "Quiniela Sencilla (sin triple): ACTIVADA"
+        : "Quiniela Sencilla (sin triple): DESACTIVADA";
+
+      if (modoSencilla) {
+        seleccionActual = seleccionActual.map(sel => (sel.length > 1 ? [sel[0]] : sel));
+        renderPartidos();
+      }
+    }
 
     function escaparHTML(texto) {
       return String(texto)
@@ -695,6 +741,8 @@
 
       if (pos !== -1) {
         sel.splice(pos, 1);
+      } else if (modoSencilla) {
+        seleccionActual[idx] = [opcion];
       } else {
         if (sel.length === 1 && contarDobles(seleccionActual) >= MAX_DOBLES) {
           alert(`Solo puedes usar hasta ${MAX_DOBLES} dobles por quiniela.`);
@@ -727,8 +775,10 @@
       const opciones = ["L", "E", "V"];
       seleccionActual = PARTIDOS.map(() => [opciones[Math.floor(Math.random() * opciones.length)]]);
 
-      const idxTriple = Math.floor(Math.random() * PARTIDOS.length);
-      seleccionActual[idxTriple] = ["L", "E", "V"];
+      if (!modoSencilla) {
+        const idxTriple = Math.floor(Math.random() * PARTIDOS.length);
+        seleccionActual[idxTriple] = ["L", "E", "V"];
+      }
 
       seleccionEmergente = opciones[Math.floor(Math.random() * opciones.length)];
       renderPartidos();
@@ -763,7 +813,7 @@
       lista.innerHTML = quinielasGuardadas.map((q, i) => `
         <div class="carrito-item">
           <div>
-            <strong>#${i + 1} ${escaparHTML(q.nombre)}</strong> (${q.triples} Triple, ${q.dobles} Dobles):<br>
+            <strong>#${i + 1} ${escaparHTML(q.nombre)}</strong> (${q.triples === 0 && q.dobles === 0 ? "Sencilla" : `${q.triples} Triple, ${q.dobles} Dobles`}):<br>
             ${formatearPicks(q.picks)}<br>
             <small>Emergente: ${q.emergente}</small>
           </div>
@@ -787,7 +837,7 @@
       const triples = contarTriples(copiaPicks);
       const dobles = contarDobles(copiaPicks);
 
-      if (triples < MIN_TRIPLES) {
+      if (!modoSencilla && triples < MIN_TRIPLES) {
         alert("Debes marcar 1 Triple en alguno de los 9 partidos para agregar la quiniela.");
         return;
       }
@@ -873,7 +923,7 @@
           agregarQuiniela();
           if (quinielasGuardadas.length === 0) return;
         } else {
-          alert("Primero llena los 9 partidos (con 1 Triple y máx. 3 Dobles), el emergente, escribe tu nombre y da clic en Agregar.");
+          alert("Primero llena los 9 partidos, el emergente, escribe tu nombre y da clic en Agregar.");
           return;
         }
       }
@@ -885,7 +935,8 @@
       texto += `Periodo: ${FECHA_INICIO} al ${FECHA_TERMINO}\n\n`;
 
       quinielasGuardadas.forEach((q, i) => {
-        texto += `*${i + 1}. ${q.nombre}* (${q.triples} Triple, ${q.dobles} Dobles)\n`;
+        const etiqueta = q.triples === 0 && q.dobles === 0 ? "Sencilla" : `${q.triples} Triple, ${q.dobles} Dobles`;
+        texto += `*${i + 1}. ${q.nombre}* (${etiqueta})\n`;
         texto += `${formatearPicks(q.picks)}\n`;
         texto += `Emergente (${PARTIDO_EMERGENTE.local} vs ${PARTIDO_EMERGENTE.visita}): ${q.emergente}\n\n`;
       });
