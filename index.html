@@ -187,6 +187,20 @@
       border-color: var(--verde-oscuro);
     }
 
+    .franja-rango {
+      background: #e3eb8b;
+      color: var(--texto-sobre-amarillo);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(0,0,0,.12);
+    }
+
     .franja-info {
       background: var(--amarillo-quiniela);
       color: var(--texto-sobre-amarillo);
@@ -257,14 +271,6 @@
       margin: 0 16px 8px;
       padding: 6px;
       border-radius: 4px;
-    }
-
-    .nota-triple {
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: #444;
-      margin-bottom: 4px;
     }
 
     .total-box {
@@ -412,6 +418,14 @@
         font-size: 12px;
       }
 
+      .franja-rango {
+        flex-direction: column;
+        text-align: center;
+        gap: 4px;
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+
       .franja-info {
         flex-direction: column;
         align-items: center;
@@ -444,6 +458,11 @@
         <div class="emergente-sub">EN CASO DE QUE SE SUSPENDA ALGÚN PARTIDO (SOLO 1 OPCIÓN)</div>
       </div>
       <div id="partidoEmergente"></div>
+    </div>
+
+    <div class="franja-rango">
+      <span>INICIO: <strong id="fechaInicioTexto">VIERNES 8 DE ENERO</strong></span>
+      <span>TÉRMINO: <strong id="fechaTerminoTexto">DOMINGO 10 DE ENERO</strong></span>
     </div>
 
     <div class="franja-info">
@@ -479,7 +498,6 @@
     </a>
 
     <div class="promos-info">PROMOCIONES: 3×$60 &nbsp;|&nbsp; 7×$100 &nbsp;|&nbsp; 12×$150 &nbsp;|&nbsp; 18×$200</div>
-    <div class="nota-triple">Puedes marcar hasta 1 Triple SIN COSTO EXTRA en los 9 partidos regulares</div>
     <div class="total-box">TOTAL: $<span id="totalMonto">0.00</span></div>
     <div class="subtotal-actual" id="subtotalActual">Quinielas guardadas: 0</div>
 
@@ -510,7 +528,11 @@
 
   <script>
     const PRECIO = 30.00;
+    const FECHA_INICIO = "VIERNES 8 DE ENERO";
+    const FECHA_TERMINO = "DOMINGO 10 DE ENERO";
     const MAX_TRIPLES = 1;
+    const MIN_TRIPLES = 1;
+    const MAX_DOBLES = 3;
     const WHATSAPP_NUMEROS = ["525543506123", "525635597306"];
     const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597992372273&sk=directory_links";
     const ESCUDOS_DIR = "img/escudos/";
@@ -577,6 +599,10 @@
 
     function contarTriples(picks) {
       return picks.filter(p => p.length === 3).length;
+    }
+
+    function contarDobles(picks) {
+      return picks.filter(p => p.length === 2).length;
     }
 
     function formatearPicks(picks) {
@@ -670,6 +696,10 @@
       if (pos !== -1) {
         sel.splice(pos, 1);
       } else {
+        if (sel.length === 1 && contarDobles(seleccionActual) >= MAX_DOBLES) {
+          alert(`Solo puedes usar hasta ${MAX_DOBLES} dobles por quiniela.`);
+          return;
+        }
         if (sel.length === 2 && contarTriples(seleccionActual) >= MAX_TRIPLES) {
           alert(`Solo puedes agregar ${MAX_TRIPLES} triple por quiniela.`);
           return;
@@ -696,6 +726,10 @@
     function seleccionAleatoria() {
       const opciones = ["L", "E", "V"];
       seleccionActual = PARTIDOS.map(() => [opciones[Math.floor(Math.random() * opciones.length)]]);
+
+      const idxTriple = Math.floor(Math.random() * PARTIDOS.length);
+      seleccionActual[idxTriple] = ["L", "E", "V"];
+
       seleccionEmergente = opciones[Math.floor(Math.random() * opciones.length)];
       renderPartidos();
     }
@@ -729,7 +763,7 @@
       lista.innerHTML = quinielasGuardadas.map((q, i) => `
         <div class="carrito-item">
           <div>
-            <strong>#${i + 1} ${escaparHTML(q.nombre)}</strong> ${q.triples > 0 ? "(1 Triple gratis)" : ""}:<br>
+            <strong>#${i + 1} ${escaparHTML(q.nombre)}</strong> (${q.triples} Triple, ${q.dobles} Dobles):<br>
             ${formatearPicks(q.picks)}<br>
             <small>Emergente: ${q.emergente}</small>
           </div>
@@ -748,15 +782,25 @@
         alert("Completa los 9 partidos antes de agregar.");
         return;
       }
+
+      const copiaPicks = seleccionActual.map(p => [...p]);
+      const triples = contarTriples(copiaPicks);
+      const dobles = contarDobles(copiaPicks);
+
+      if (triples < MIN_TRIPLES) {
+        alert("Debes marcar 1 Triple en alguno de los 9 partidos para agregar la quiniela.");
+        return;
+      }
+      if (dobles > MAX_DOBLES) {
+        alert(`Solo puedes usar hasta ${MAX_DOBLES} dobles por quiniela.`);
+        return;
+      }
       if (!seleccionEmergente) {
         alert("Selecciona una opción para el partido emergente.");
         return;
       }
 
-      const copiaPicks = seleccionActual.map(p => [...p]);
-      const triples = contarTriples(copiaPicks);
-
-      quinielasGuardadas.push({ nombre, picks: copiaPicks, emergente: seleccionEmergente, triples });
+      quinielasGuardadas.push({ nombre, picks: copiaPicks, emergente: seleccionEmergente, triples, dobles });
       document.getElementById("nombreParticipante").value = "";
 
       const n = quinielasGuardadas.length;
@@ -800,6 +844,8 @@
       estado.textContent = "Guardando en base de datos...";
       const calc = obtenerCalculoFinal();
       const payload = {
+        fechaInicio: FECHA_INICIO,
+        fechaTermino: FECHA_TERMINO,
         quinielas: quinielasGuardadas,
         promo: promocionAceptada && quinielasGuardadas.length >= 3 ? calc.detalle : "NO",
         total: calc.total.toFixed(2)
@@ -825,8 +871,9 @@
         const completa = !seleccionActual.some(p => p.length === 0) && Boolean(seleccionEmergente);
         if (nombre && completa) {
           agregarQuiniela();
+          if (quinielasGuardadas.length === 0) return;
         } else {
-          alert("Primero llena los 9 partidos, el emergente, escribe tu nombre y da clic en Agregar.");
+          alert("Primero llena los 9 partidos (con 1 Triple y máx. 3 Dobles), el emergente, escribe tu nombre y da clic en Agregar.");
           return;
         }
       }
@@ -834,10 +881,11 @@
       guardarEnBaseDeDatos();
 
       const calc = obtenerCalculoFinal();
-      let texto = `*QUIFUTMX - JORNADA 1 LIGA MX*\n\n`;
+      let texto = `*QUIFUTMX - JORNADA 1 LIGA MX*\n`;
+      texto += `Periodo: ${FECHA_INICIO} al ${FECHA_TERMINO}\n\n`;
 
       quinielasGuardadas.forEach((q, i) => {
-        texto += `*${i + 1}. ${q.nombre}*${q.triples > 0 ? " (Triple)" : ""}\n`;
+        texto += `*${i + 1}. ${q.nombre}* (${q.triples} Triple, ${q.dobles} Dobles)\n`;
         texto += `${formatearPicks(q.picks)}\n`;
         texto += `Emergente (${PARTIDO_EMERGENTE.local} vs ${PARTIDO_EMERGENTE.visita}): ${q.emergente}\n\n`;
       });
@@ -863,6 +911,8 @@
 
     document.getElementById("enlaceFacebook").href = FACEBOOK_URL;
     document.getElementById("precioUnitario").textContent = PRECIO.toFixed(2);
+    document.getElementById("fechaInicioTexto").textContent = FECHA_INICIO;
+    document.getElementById("fechaTerminoTexto").textContent = FECHA_TERMINO;
     renderPartidos();
     actualizarTotal();
   </script>
